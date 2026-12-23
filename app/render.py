@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -49,7 +50,8 @@ class Renderer:
             trim_blocks=True,
             lstrip_blocks=True,
         )
-        self.env.globals.update(base=cfg.base_path, settings_url=f"{cfg.base_path}/{cfg.settings_path}")
+        self.env.globals.update(base=cfg.base_path, settings_url=f"{cfg.base_path}/{cfg.settings_path}",
+                                v=int(time.time()))  # cache-buster for static files
         self.env.filters.update(size=fmt_size, duration=fmt_duration, summary=summary,
                                 label=lambda s: LABELS.get(s, s))
 

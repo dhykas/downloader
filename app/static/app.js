@@ -39,6 +39,38 @@ htmx.config.responseHandling = [
   }).observe(document.body, { childList: true, subtree: true });
   scan();
 
+  // Paste button: read the clipboard, fill the link box and fetch straight away.
+  // Pasting a link with Ctrl+V into the empty box also fetches it.
+  const input = document.querySelector('input[name="url"]');
+  const pasteBtn = document.getElementById("paste-btn");
+  const looksLikeUrl = (s) => /^https?:\/\/\S+$/i.test(s);
+  const fetchUrl = (text) => {
+    input.value = text.trim();
+    if (looksLikeUrl(input.value)) input.form.requestSubmit();
+  };
+  if (input && pasteBtn) {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      pasteBtn.hidden = true; // browser can't read the clipboard: Ctrl+V still works
+    }
+    pasteBtn.addEventListener("click", async () => {
+      try {
+        const text = (await navigator.clipboard.readText()).trim();
+        if (!text) throw new Error("empty");
+        fetchUrl(text);
+      } catch {
+        input.focus();
+        input.placeholder = "Clipboard not allowed here. Press Ctrl+V (or long-press → Paste).";
+      }
+    });
+    input.addEventListener("paste", (e) => {
+      if (input.value.trim()) return; // only when the box was empty
+      const text = (e.clipboardData || window.clipboardData).getData("text").trim();
+      if (!looksLikeUrl(text)) return;
+      e.preventDefault();
+      fetchUrl(text);
+    });
+  }
+
   document.body.addEventListener("htmx:beforeRequest", () => {
     const f = document.getElementById("flash");
     if (f) f.innerHTML = "";

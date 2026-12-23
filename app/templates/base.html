@@ -7,10 +7,10 @@
   <meta name="referrer" content="no-referrer">
   <title>{% block title %}Downloader{% endblock %}</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
-  <link rel="stylesheet" href="{{ base }}/static/app.css">
+  <link rel="stylesheet" href="{{ base }}/static/app.css?v={{ v }}">
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/htmx-ext-sse@2.2.2/sse.js"></script>
-  <script src="{{ base }}/static/app.js" defer></script>
+  <script src="{{ base }}/static/app.js?v={{ v }}" defer></script>
 </head>
 <body hx-ext="sse" sse-connect="{{ base }}/events">
   <header class="container">
