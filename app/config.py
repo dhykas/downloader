@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     base_path: str = ""  # e.g. "/k3x9p2m7q1ab" - the unlisted path the app lives under
     settings_path: str = "settings"  # secret sub-path for the settings page
     data_dir: Path = Path("data")
+    tmp_path: Path | None = None  # env TMP_PATH; default <data_dir>/tmp
 
     max_concurrent: int = 2
     max_playlist_items: int = 100
@@ -36,7 +37,7 @@ class Settings(BaseSettings):
 
     @property
     def tmp_dir(self) -> Path:
-        return self.data_dir / "tmp"
+        return self.tmp_path or self.data_dir / "tmp"
 
     @property
     def cookies_dir(self) -> Path:

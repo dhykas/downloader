@@ -1,10 +1,10 @@
-# Social Media Downloader
+﻿# Social Media Downloader
 
 A self-hosted web app that downloads from YouTube, TikTok, Instagram, Facebook, X and other sites supported by yt-dlp. It saves **best-quality video** or **audio only**, from single links or whole playlists.
 
 - Files are deleted from the server as soon as your browser has them. History keeps only the links and their details.
 - Built with FastAPI, HTMX (live progress over SSE), yt-dlp, FFmpeg and SQLite.
-- Design: [SPEC.md](SPEC.md). Free deployment guide (ClawCloud Run, no card): [DEPLOY.md](DEPLOY.md).
+- Design: [SPEC.md](SPEC.md). Free deployment guide (Railway, no card): [DEPLOY.md](DEPLOY.md).
 
 ## Run locally (Windows)
 
@@ -37,5 +37,5 @@ app/jobs.py      worker pool, cancel/retry, SSE broker
 app/ytdl.py      yt-dlp wrapper: analyze + best-quality format rules
 app/sweeper.py   deletes unfetched files after ORPHAN_TTL_MIN
 app/guard.py     rate limits, SSRF check, analysis cache
-deploy/          deploy.ps1 (Windows → VM over SSH), server-setup.sh
+deploy/          deploy.ps1 (Windows â†’ VM over SSH), server-setup.sh
 ```
