@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 3 * * 1"   # weekly rebuild picks up the newest yt-dlp
+    - cron: "0 2 * * *"   # nightly rebuild picks up the newest yt-dlp (blitz.cloud pulls at ~04:00 UTC)
   workflow_dispatch:
 
 permissions:

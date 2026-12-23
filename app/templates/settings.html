@@ -78,9 +78,13 @@
 
 <article>
   <h5>yt-dlp</h5>
+  {% if not self_update %}
+  <p>Installed version: <strong>{{ ver }}</strong>. A new image with the latest yt-dlp is built every night, and the host installs it automatically.</p>
+  {% else %}
   <p>Installed version: <strong>{{ ver }}</strong>. Platforms change often; update when downloads start failing.</p>
   <button hx-post="{{ settings_url }}/update-ytdlp" hx-target="#update-msg" hx-disabled-elt="this"
           hx-confirm="Update yt-dlp now?{% if in_docker %} The app restarts afterwards.{% endif %}">Update yt-dlp</button>
   <span id="update-msg"></span>
+  {% endif %}
 </article>
 {% endblock %}

@@ -353,7 +353,7 @@ S = f"/{cfg.settings_path}"
 def settings_page():
     cookies = {p: (cfg.cookies_dir / f"{p}.txt").is_file() for p in ytdl.COOKIE_PLATFORMS}
     return html_page("settings.html", d=get_defaults(), conc=manager.limit(), maxi=max_items(),
-                     cookies=cookies, ver=yt_dlp.version.__version__, in_docker=IN_DOCKER,
+                     cookies=cookies, ver=yt_dlp.version.__version__, in_docker=IN_DOCKER, self_update=cfg.self_update,
                      audio_formats=ytdl.AUDIO_FORMATS, bitrates=ytdl.BITRATES)
 
 
@@ -406,6 +406,8 @@ def cookies_delete(request: Request, platform: str):
 @router.post(S + "/update-ytdlp", response_class=HTMLResponse)
 async def update_ytdlp(request: Request):
     htmx_only(request)
+    if not cfg.self_update:
+        return flash("Updates come with the new image on this host.", 409)
     if manager.queue_size():
         return flash("Wait until all downloads have finished.", 409)
     r = await run_in_threadpool(

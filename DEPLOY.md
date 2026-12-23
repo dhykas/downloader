@@ -1,73 +1,73 @@
-# Deploying for free on Railway (no credit card)
+# Deploying for free on blitz.cloud (no credit card)
 
 The pieces:
-- **GitHub Actions** builds the Docker image and publishes it to GitHub's free registry (`ghcr.io`). It rebuilds every Monday so yt-dlp stays current.
-- **Railway** runs that image and gives it a free HTTPS address.
+- **GitHub Actions** builds the Docker image every night and publishes it to GitHub's free registry (`ghcr.io`), so yt-dlp stays current.
+- **blitz.cloud** runs that image and gives it an HTTPS address. Its free plan needs no card. Limits:
+  - 512 MB memory shared by all your apps.
+  - 10 GB storage.
+  - No traffic quota, with speed capped at 50 Mbit/s.
+  - Servers in the EU.
 
-Railway's free plan needs no card. It gives **$5 of usage credit every month**, with at most 0.5 GB RAM per service and a 0.5 GB volume. New accounts start with a 30-day trial that allows up to 1 GB RAM. When the $5 runs out, the app stops until the next month. Railway decides how much of the trial you get from the age and activity of your GitHub account.
+Use it as a **private tool for yourself**. blitz.cloud's terms forbid download services that make copyrighted works available to others.
 
 ## 1. Publish the image (one time)
 
 1. Push this folder to a GitHub repository. Private is fine.
 2. Open the repo's **Actions** tab and wait for the **Build image** run to turn green (about 2 minutes).
-3. Make the image public, so Railway can pull it without a password:
+3. Make the image public, so blitz.cloud can pull it without a password:
    1. Go to GitHub → your profile → **Packages** → **downloader** → **Package settings**.
    2. Under **Danger Zone → Change visibility**, choose **Public**.
 
-   The image contains no secrets: all secrets live in Railway's variables. The code repository stays private.
+   The image contains no secrets: all secrets live in blitz.cloud's Environment tab. The code repository stays private.
 
 The image name is `ghcr.io/<your-github-username>/downloader:latest`.
 
-## 2. Create the app on Railway
+## 2. Create the app on blitz.cloud
 
-1. Go to **https://railway.com** and **sign in with GitHub**.
-2. Click **New Project → Docker Image** and enter `ghcr.io/<your-github-username>/downloader:latest`.
-3. Open the new service and set these:
+1. Sign up at **https://blitz.cloud**.
+2. Click **Put an app online → I have a Docker image**.
+3. Type `ghcr.io/<your-github-username>/downloader` and pick the tag **latest**.
+4. Give it a short name, for example `dl`. Your address becomes `https://dl.<account>.prod.page`.
+5. On the check screen, confirm:
+   - Port **8000**.
+   - Kept folder **`/data`**. The image declares it as a volume, and it keeps history, settings and cookies.
 
-| Where | Value |
-|---|---|
-| **Variables** | see below |
-| **Volume** (right-click the service → *Attach volume*) | Mount path **`/data`**. Keeps history, settings and cookies. |
-| **Settings → Networking → Generate Domain** | Port **8000**. Railway then gives you an `https://….up.railway.app` address. |
-| **Settings → Region** | The one closest to you, for example *Southeast Asia*. |
-
-Variables:
+   If either is missing, add it under **Advanced settings**.
+6. Click **Put it online**.
+7. Open the app's **Environment** tab, paste these variables, then click **Restart now**:
 
 ```
 BASE_PATH=/<random 12+ characters, e.g. k3x9p2m7q1ab>
 SETTINGS_PATH=<random 16+ characters>
-TMP_PATH=/tmp/dl
-MIN_FREE_GB=0.5
+SELF_UPDATE=0
+MIN_FREE_GB=0.3
 MAX_CONCURRENT=1
 RATE_PLAYLISTS_PER_HOUR=5
 ```
 
-`TMP_PATH` puts files being prepared on the container's own disk, because the 0.5 GB volume is too small for large videos. `MAX_CONCURRENT=1` keeps memory under 0.5 GB.
+What they do:
+- `SELF_UPDATE=0` hides the "Update yt-dlp" button. blitz.cloud resets the container on every restart, so an update made that way would be lost. Updates come from the nightly image instead.
+- `MAX_CONCURRENT=1` keeps memory inside the free 512 MB.
 
-4. Click **Deploy** and wait until the service shows *Active*.
-5. Your app is at `https://<public-address>/<BASE_PATH>/`, and the settings page at `https://<public-address>/<BASE_PATH>/<SETTINGS_PATH>`. **Bookmark both.** With no login, the secret path works like a password, and the root address shows "not found".
+8. Your app is at `https://<address>/<BASE_PATH>/`, and the settings page at `https://<address>/<BASE_PATH>/<SETTINGS_PATH>`. **Bookmark both.** With no login, the secret path works like a password, and the root address shows "not found".
 
-The app sleeps after 5 to 10 minutes with no activity and wakes on the next visit. The first page load after a sleep takes a few seconds.
+**Sleep:** the app sleeps after 30 minutes without visitors. Opening it in your browser wakes it in about 10 seconds. If nobody opens it for 7 days, it is paused; restart it with one click in the dashboard.
 
 ## Updating
-- **Code changes:** push to `main`, wait for the GitHub Action to finish, then click **Redeploy** on the service in Railway. It pulls the new `:latest` image.
-- **yt-dlp only:** use the **Update yt-dlp** button on the Settings page, or let the weekly automatic rebuild handle it and redeploy.
+blitz.cloud checks the `latest` tag every night at about 04:00 UTC and installs a new image automatically. The GitHub build runs at 02:00 UTC, so both code changes and new yt-dlp versions arrive within a day. If a new version fails to start, blitz.cloud restores the previous one and switches automatic updates off. Use **Put this version back** in the dashboard if needed.
 
-## Staying inside the free $5
-- Outbound traffic costs $0.05 per GB, so 10 GB of downloads a month is about $0.50. Memory and CPU use the rest of the credit while the app is awake.
-- Video size grows fast with resolution. **1080p** is a good balance; save **4K** for videos you really want.
+## Limits to keep in mind
+- Files are prepared in `/data/tmp` and deleted as soon as you've downloaded them. The kept folder starts at 1 GB, so very large 4K videos may not fit. **1080p** is a good balance.
 - For music, use **Audio → Original best**. It's the highest quality and also the smallest file.
-- Check usage under **Workspace → Usage** in Railway during the first week.
+- If the app stops with exit code **137**, it ran out of memory. Keep `MAX_CONCURRENT=1` and avoid 4K.
 
 ## If downloads get blocked ("confirm you're not a bot" or "login required")
-Railway runs in a datacenter, and platforms sometimes block datacenter IPs. Try these in order:
-1. Go to Settings → **Update yt-dlp**.
-2. Upload cookies on the Settings page.
-   - Install the *Get cookies.txt LOCALLY* browser extension.
-   - Log in to the platform with a **secondary** account.
-   - Export the cookies and upload the file for that platform.
+Cloud servers run in datacenters, and platforms sometimes block datacenter IPs. Upload cookies on the Settings page:
+1. Install the *Get cookies.txt LOCALLY* browser extension.
+2. Log in to the platform with a **secondary** account.
+3. Export the cookies and upload the file for that platform.
 
 ---
 
-## Alternative: any Linux VPS (Oracle, Azure for Students…)
+## Alternative: any Linux VPS (Oracle, Azure…)
 If you later get a VPS, run `deploy\deploy.ps1 -Server user@IP -Key <keyfile> -Domain <name>.duckdns.org -DuckToken <token>`. It installs Docker, sets up HTTPS with Caddy and a free DuckDNS domain, and starts everything. See `docker-compose.yml`.

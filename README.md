@@ -4,7 +4,7 @@ A self-hosted web app that downloads from YouTube, TikTok, Instagram, Facebook, 
 
 - Files are deleted from the server as soon as your browser has them. History keeps only the links and their details.
 - Built with FastAPI, HTMX (live progress over SSE), yt-dlp, FFmpeg and SQLite.
-- Design: [SPEC.md](SPEC.md). Free deployment guide (Railway, no card): [DEPLOY.md](DEPLOY.md).
+- Design: [SPEC.md](SPEC.md). Free deployment guide (blitz.cloud, no card): [DEPLOY.md](DEPLOY.md).
 
 ## Run locally (Windows)
 

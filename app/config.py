@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     settings_path: str = "settings"  # secret sub-path for the settings page
     data_dir: Path = Path("data")
     tmp_path: Path | None = None  # env TMP_PATH; default <data_dir>/tmp
+    # Settings-page "Update yt-dlp" button. Turn off on hosts that reset the
+    # container filesystem on restart (the update would be lost).
+    self_update: bool = True
 
     max_concurrent: int = 2
     max_playlist_items: int = 100
