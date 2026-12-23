@@ -1,0 +1,35 @@
+<article class="analysis">
+  <h5 class="title">🖼 {{ a.title }}</h5>
+  <small class="muted">{{ a.platform or "" }}{% if a.uploader %} · {{ a.uploader }}{% endif %} · {{ a.entries|length }} item{{ "s" if a.entries|length != 1 }}</small>
+  <form hx-post="{{ base }}/images" hx-target="#queue" hx-swap="afterbegin" hx-disabled-elt="find button[type=submit]"
+        hx-on::after-request="if (event.detail.successful) { document.getElementById('analysis').innerHTML=''; document.getElementById('empty-msg')?.remove(); }">
+    <input type="hidden" name="token" value="{{ token }}">
+    {% if a.entries|length > 1 %}
+    <div class="pl-tools">
+      <button type="button" class="outline sm" onclick="this.form.querySelectorAll('input[name=items]').forEach(c => c.checked = true)">Select all</button>
+      <button type="button" class="outline secondary sm" onclick="this.form.querySelectorAll('input[name=items]').forEach(c => c.checked = false)">Select none</button>
+    </div>
+    {% endif %}
+    <div class="img-grid">
+      {% for e in a.entries %}
+      <label class="img-item">
+        <input type="checkbox" name="items" value="{{ e.position }}" checked>
+        {% if e.is_video %}
+          <span class="img-video">🎬<br>Video {{ e.position }}</span>
+        {% else %}
+          <img src="{{ e.media_url }}" alt="Photo {{ e.position }}" loading="lazy" referrerpolicy="no-referrer">
+        {% endif %}
+        <small>{{ e.position }}{% if e.width and e.height %} · {{ e.width }}×{{ e.height }}{% endif %}</small>
+      </label>
+      {% endfor %}
+    </div>
+    {% if a.entries|length > 1 %}
+    <fieldset class="modes">
+      <legend>Deliver files</legend>
+      <label><input type="radio" name="delivery" value="zip" {% if defaults.delivery != "each" %}checked{% endif %}> 🗜 As one ZIP</label>
+      <label><input type="radio" name="delivery" value="each" {% if defaults.delivery == "each" %}checked{% endif %}> 📄 One by one</label>
+    </fieldset>
+    {% endif %}
+    <button type="submit">⬇ Download selected</button>
+  </form>
+</article>

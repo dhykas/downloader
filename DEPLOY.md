@@ -1,4 +1,4 @@
-﻿# Deploying for free on blitz.cloud (no credit card)
+# Deploying for free on blitz.cloud (no credit card)
 
 The pieces:
 - **GitHub Actions** builds the Docker image every night and publishes it to GitHub's free registry (`ghcr.io`), so yt-dlp stays current.
@@ -40,6 +40,7 @@ The image name is `ghcr.io/<your-github-username>/downloader:latest`.
 BASE_PATH=/<random 12+ characters, e.g. k3x9p2m7q1ab>
 SETTINGS_PATH=<random 16+ characters>
 SELF_UPDATE=0
+PIN=<your PIN>
 MIN_FREE_GB=0
 MAX_CONCURRENT=1
 RATE_PLAYLISTS_PER_HOUR=5
@@ -48,10 +49,15 @@ RATE_PLAYLISTS_PER_HOUR=5
 What they do:
 - `SELF_UPDATE=0` hides the "Update yt-dlp" button. blitz.cloud resets the container on every restart, so an update made that way would be lost. Updates come from the nightly image instead.
 - `MAX_CONCURRENT=1` keeps memory inside the free 512 MB.
+- `PIN` asks for a code once per browser, which then stays unlocked for a year. Leave it out for no PIN. Changing it locks every browser out until the new PIN is entered. Wrong guesses are limited to 5 every 10 minutes.
 
 8. Your app is at `https://<address>/<BASE_PATH>/`, and the settings page at `https://<address>/<BASE_PATH>/<SETTINGS_PATH>`. **Bookmark both.** With no login, the secret path works like a password, and the root address shows "not found".
 
 **Sleep:** the app sleeps after 30 minutes without visitors. Opening it in your browser wakes it in about 10 seconds. If nobody opens it for 7 days, it is paused; restart it with one click in the dashboard.
+
+## Install on your phone
+- **Android (Chrome):** open the app, tap **⋮ → Add to Home screen → Install**. Then, in TikTok, YouTube or Instagram, tap **Share → Downloader**, and the link is fetched straight away.
+- **iPhone (Safari):** tap **Share → Add to Home Screen**. iPhone doesn't allow websites in the share menu, so copy the link and use the **Paste** button.
 
 ## Updating
 blitz.cloud checks the `latest` tag every night at about 04:00 UTC and installs a new image automatically. The GitHub build runs at 02:00 UTC, so both code changes and new yt-dlp versions arrive within a day. If a new version fails to start, blitz.cloud restores the previous one and switches automatic updates off. Use **Put this version back** in the dashboard if needed.

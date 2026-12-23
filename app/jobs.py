@@ -10,7 +10,7 @@ import time
 
 from yt_dlp.utils import DownloadCancelled
 
-from . import ytdl
+from . import media, ytdl
 from .db import ACTIVE, now_iso
 
 log = logging.getLogger("jobs")
@@ -186,7 +186,12 @@ class JobManager:
         extra = {"track_number": job["position"], "album": group["title"]} if group else None
         opts = job["options"] or {}
         err, result = None, None
-        for thumbs in (True, False):
+        if job["mode"] == "image":
+            try:
+                result = self._fetch_media(jid, job, opts, tmp, logger, group)
+            except Exception as e:  # noqa: BLE001
+                err = e
+        for thumbs in ((True, False) if job["mode"] != "image" else ()):
             try:
                 result = ytdl.download(
                     job["url"], job["mode"], opts, tmp, self.cfg.cookies_dir, logger, ph, pph,
@@ -225,6 +230,27 @@ class JobManager:
         self.publish_job(jid, with_group=False)
         if group:
             self.update_group(group["id"])
+
+    def _fetch_media(self, jid, job, opts, tmp, logger, group):
+        """One photo/video file from a photo post, straight from the CDN."""
+        st = {"last": 0.0}
+
+        def progress(done, total):
+            if jid in self.cancel_flags:
+                raise Cancelled()
+            self.live[jid] = {"pct": min(done * 100 / total, 100) if total else None}
+            t = time.monotonic()
+            if t - st["last"] > 0.7:
+                st["last"] = t
+                self.publish_job(jid, with_group=False)
+
+        bad = '\\/:*?"<>|\r\n\t'
+        base = "".join(c for c in ((group or job)["title"] or "photo") if c not in bad).strip()[:60] or "photo"
+        name = f"{base} {job['position']}" if job["position"] else base
+        dest = tmp / f"{name}.{opts.get('ext') or 'jpg'}"
+        logger.info(f"Fetching {opts.get('media_url', '')[:120]}")
+        path = media.download(opts["media_url"], dest, progress)
+        return path, {}
 
     # ---------- state changes ----------
     def update_group(self, gid):

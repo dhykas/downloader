@@ -234,6 +234,8 @@ _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 def friendly(msg: str) -> str:
     m = msg.lower()
+    if "http error 403" in m or "http error 410" in m:
+        return "The file link expired or was refused. Fetch the post again."
     if "no space left" in m or "errno 28" in m or "disk quota" in m:
         return "The server ran out of disk space. Try a lower quality or a shorter video."
     if "confirm you" in m and "bot" in m:

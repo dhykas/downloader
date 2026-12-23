@@ -1,4 +1,4 @@
-﻿# Social Media Downloader
+# Social Media Downloader
 
 A self-hosted web app that downloads from YouTube, TikTok, Instagram, Facebook, X and other sites supported by yt-dlp. It saves **best-quality video** or **audio only**, from single links or whole playlists.
 

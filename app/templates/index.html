@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
-<form hx-post="{{ base }}/analyze" hx-target="#analysis" hx-indicator="#analyze-busy" hx-disabled-elt="find fieldset">
-  <fieldset role="group">
+<form hx-post="{{ base }}/analyze" hx-target="#analysis" hx-indicator="#analyze-busy" hx-disabled-elt="#url-row, .presets button">
+  <fieldset role="group" id="url-row">
     <input type="url" name="url" required autofocus autocomplete="off"
            placeholder="Paste a YouTube, TikTok, Instagram, Facebook, X… link or playlist">
     <button type="button" class="secondary" id="paste-btn" title="Paste from clipboard and fetch">Paste</button>
     <button type="submit">Fetch</button>
   </fieldset>
+  <div class="presets" hx-target="#analysis" hx-indicator="#analyze-busy" hx-disabled-elt="#url-row, .presets button">
+    <small class="muted">One tap, with your defaults from Settings:</small>
+    <button type="button" class="outline sm" name="preset" value="video" hx-post="{{ base }}/quick">🎬 Video</button>
+    <button type="button" class="outline sm" name="preset" value="audio" hx-post="{{ base }}/quick">🎵 Audio</button>
+  </div>
 </form>
 <p id="analyze-busy" class="htmx-indicator" aria-busy="true">Reading the link…</p>
 <div id="analysis"></div>
@@ -21,5 +26,5 @@
   {% endif %}
 {% endfor %}
 </div>
-{% if not items %}<p class="muted empty">Nothing yet. Paste a link above. Files are deleted from the server as soon as your browser has them.</p>{% endif %}
+{% if not items %}<p class="muted empty" id="empty-msg">Nothing yet. Paste a link above. Files are deleted from the server as soon as your browser has them.</p>{% endif %}
 {% endblock %}

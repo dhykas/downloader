@@ -71,6 +71,20 @@ htmx.config.responseHandling = [
     });
   }
 
+  // Shared from another app (Android share menu → /share → ?u=<link>): fetch it right away.
+  const shared = new URLSearchParams(location.search).get("u");
+  if (input && shared) {
+    history.replaceState(null, "", location.pathname);
+    fetchUrl(shared);
+  }
+
+  // Lets the phone install the site as an app (and list it in the share menu).
+  const manifest = document.querySelector('link[rel="manifest"]');
+  if ("serviceWorker" in navigator && manifest) {
+    const base = new URL(manifest.href).pathname.replace(/\/manifest\.webmanifest$/, "");
+    navigator.serviceWorker.register(base + "/sw.js", { scope: base + "/" }).catch(() => {});
+  }
+
   document.body.addEventListener("htmx:beforeRequest", () => {
     const f = document.getElementById("flash");
     if (f) f.innerHTML = "";

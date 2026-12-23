@@ -34,6 +34,8 @@ def fmt_duration(s):
 
 def summary(mode, o):
     o = o or {}
+    if mode == "image":
+        return "Photos" if not o.get("ext") else f"{'Video' if o.get('is_video') else 'Photo'} · {o['ext'].upper()}"
     if mode == "video":
         q = str(o.get("quality") or "best")
         return f"Video · {'Best' if q == 'best' else q + 'p'} · {(o.get('container') or 'mp4').upper()}"

@@ -53,6 +53,18 @@ form:has(input[name=mode][value=video]:checked) .audio-opts { display: none; }
 .htmx-indicator { display: none; }
 .htmx-request.htmx-indicator, .htmx-request .htmx-indicator { display: block; }
 
+.presets { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: -.5rem 0 1rem; }
+
+.img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: .6rem;
+  max-height: 480px; overflow: auto; margin-bottom: 1rem; }
+.img-item { position: relative; display: flex; flex-direction: column; gap: .2rem; margin: 0; cursor: pointer; }
+.img-item img, .img-video { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 6px;
+  background: #0003; outline: 3px solid transparent; transition: opacity .15s; }
+.img-video { display: grid; place-items: center; text-align: center; font-size: .85rem; }
+.img-item input { position: absolute; top: .4rem; left: .4rem; margin: 0; z-index: 1; }
+.img-item:has(input:checked) img, .img-item:has(input:checked) .img-video { outline-color: var(--pico-primary); }
+.img-item:has(input:not(:checked)) img, .img-item:has(input:not(:checked)) .img-video { opacity: .4; }
+.img-item small { text-align: center; color: var(--pico-muted-color); }
 @media (max-width: 640px) {
   .job-grid { flex-direction: column; }
   .thumb, .thumb.lg { width: 100%; }

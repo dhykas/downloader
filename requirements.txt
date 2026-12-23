@@ -6,3 +6,4 @@ python-multipart>=0.0.18
 zipstream-ng>=1.8
 yt-dlp[default]
 mutagen>=1.47
+gallery-dl

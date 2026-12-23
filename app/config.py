@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     # Settings-page "Update yt-dlp" button. Turn off on hosts that reset the
     # container filesystem on restart (the update would be lost).
     self_update: bool = True
+    pin: str = ""  # env PIN: ask for this code once per browser; empty = no PIN
+    rate_pin_per_10min: int = 5
 
     max_concurrent: int = 2
     max_playlist_items: int = 100

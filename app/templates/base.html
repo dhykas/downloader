@@ -6,6 +6,11 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <title>{% block title %}Downloader{% endblock %}</title>
+  <link rel="manifest" href="{{ base }}/manifest.webmanifest">
+  <meta name="theme-color" content="#13171f">
+  <link rel="icon" href="{{ base }}/static/icon-192.png">
+  <link rel="apple-touch-icon" href="{{ base }}/static/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
   <link rel="stylesheet" href="{{ base }}/static/app.css?v={{ v }}">
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>

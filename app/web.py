@@ -6,16 +6,17 @@ import sys
 import threading
 import uuid
 import zipfile
-from urllib.parse import quote
+import re
+from urllib.parse import quote, urlencode
 
 import yt_dlp
 from fastapi import APIRouter, File, Form, HTTPException, Query, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from zipstream import ZipStream
 
-from . import ytdl
+from . import media, pin, ytdl
 from .core import broker, cache, cfg, db, disk_low, free_gb, get_defaults, limiter, manager, max_items, render
 from .db import ACTIVE, ago_iso, now_iso
 from .guard import check_url
@@ -88,27 +89,63 @@ def index(request: Request):
     return html_page("index.html", items=queue_items(request.state.cid))
 
 
+async def read_link(request: Request, url: str):
+    """Shared by Fetch and the presets: returns (analysis, None) or (None, error response)."""
+    if not limiter.hit(f"a:{ip_of(request)}", cfg.rate_analyze_per_min, 60):
+        return None, flash("Too many links in a short time. Wait a minute.", 429)
+    try:
+        url = await run_in_threadpool(check_url, url)
+        url = await run_in_threadpool(check_url, await run_in_threadpool(media.resolve_short, url))
+    except ValueError as e:
+        return None, flash(str(e))
+    n = max_items()
+    if media.photo_first(url):  # TikTok photo posts, Instagram posts: try the photo reader first
+        try:
+            return await run_in_threadpool(media.analyze, url, cfg.cookies_dir, n), None
+        except media.NoImages:
+            pass
+    try:
+        a = await run_in_threadpool(ytdl.analyze, url, cfg.cookies_dir, n)
+    except Exception as e:  # noqa: BLE001 - no video here: maybe it's a photo post
+        try:
+            return await run_in_threadpool(media.analyze, url, cfg.cookies_dir, n), None
+        except media.NoImages:
+            return None, flash(ytdl.friendly(str(e)), 422)
+    if a["kind"] == "playlist" and not a["entries"]:
+        return None, flash("This playlist is empty or private.", 422)
+    return a, None
+
+
+def analysis_page(a: dict, defaults: dict) -> HTMLResponse:
+    token = cache.put(a)
+    if a["kind"] == "images":
+        return html_page("partials/analysis_images.html", a=a, token=token, defaults=defaults)
+    if a["kind"] == "playlist":
+        return html_page("partials/analysis_playlist.html", a=a, token=token, defaults=defaults,
+                         heights=ytdl.GENERIC_HEIGHTS, max_items=max_items())
+    return html_page("partials/analysis_single.html", a=a, token=token, defaults=defaults,
+                     heights=a["heights"])
+
+
 @router.post("/analyze", response_class=HTMLResponse)
 async def analyze(request: Request, url: str = Form(...)):
     htmx_only(request)
-    if not limiter.hit(f"a:{ip_of(request)}", cfg.rate_analyze_per_min, 60):
-        return flash("Too many links in a short time. Wait a minute.", 429)
-    try:
-        url = await run_in_threadpool(check_url, url)
-    except ValueError as e:
-        return flash(str(e))
-    try:
-        a = await run_in_threadpool(ytdl.analyze, url, cfg.cookies_dir, max_items())
-    except Exception as e:  # noqa: BLE001
-        return flash(ytdl.friendly(str(e)), 422)
-    token = cache.put(a)
-    if a["kind"] == "playlist":
-        if not a["entries"]:
-            return flash("This playlist is empty or private.", 422)
-        return html_page("partials/analysis_playlist.html", a=a, token=token, defaults=get_defaults(),
-                         heights=ytdl.GENERIC_HEIGHTS, max_items=max_items())
-    return html_page("partials/analysis_single.html", a=a, token=token, defaults=get_defaults(),
-                     heights=a["heights"])
+    a, err = await read_link(request, url)
+    return err or analysis_page(a, get_defaults())
+
+
+def new_single_job(request: Request, a: dict, mode: str, options: dict):
+    """Rate limit, admit and queue one download; returns (job id, None) or (None, error)."""
+    if not limiter.hit(f"j:{ip_of(request)}", cfg.rate_jobs_per_hour, 3600):
+        return None, flash("Hourly download limit reached. Try again later.", 429)
+    if (resp := admit(1)) is not None:
+        return None, resp
+    jid = uuid.uuid4().hex
+    db.insert("jobs", id=jid, client_id=request.state.cid, url=a["url"], platform=a["platform"],
+              title=a["title"], thumbnail=a["thumbnail"], duration=a.get("duration"), mode=mode,
+              options=options, status="queued", created_at=now_iso())
+    manager.enqueue(jid)
+    return jid, None
 
 
 @router.post("/jobs", response_class=HTMLResponse)
@@ -119,20 +156,72 @@ def create_job(request: Request, token: str = Form(...), mode: str = Form("video
     a = cache.get(token)
     if not a or a["kind"] != "single":
         return flash("This link expired. Fetch it again.", 410)
-    if not limiter.hit(f"j:{ip_of(request)}", cfg.rate_jobs_per_hour, 3600):
-        return flash("Hourly download limit reached. Try again later.", 429)
-    if (resp := admit(1)) is not None:
-        return resp
     try:
         options = parse_options(mode, quality, container, audio_format, bitrate)
     except ValueError as e:
         return flash(str(e))
-    jid = uuid.uuid4().hex
-    db.insert("jobs", id=jid, client_id=request.state.cid, url=a["url"], platform=a["platform"],
-              title=a["title"], thumbnail=a["thumbnail"], duration=a["duration"], mode=mode,
-              options=options, status="queued", created_at=now_iso())
-    manager.enqueue(jid)
-    return html_page("partials/job_card.html", job=db.job(jid), live=None)
+    jid, err = new_single_job(request, a, mode, options)
+    return err or html_page("partials/job_card.html", job=db.job(jid), live=None)
+
+
+CLEAR_ANALYSIS = '<div id="analysis" hx-swap-oob="true"></div><p id="empty-msg" hx-swap-oob="delete"></p>'
+
+
+@router.post("/quick", response_class=HTMLResponse)
+async def quick(request: Request, url: str = Form(""), preset: str = Form("video")):
+    """One-tap Video / Audio with the saved defaults. Playlists and photo posts still show the picker."""
+    htmx_only(request)
+    preset = preset if preset in ("video", "audio") else "video"
+    a, err = await read_link(request, url)
+    if err:
+        return err
+    d = dict(get_defaults(), mode=preset)
+    if a["kind"] != "single":
+        return analysis_page(a, d)
+    mode = "audio" if preset == "audio" or not a.get("has_video", True) else "video"
+    options = parse_options(mode, d["quality"], d["container"], d["audio_format"], d["bitrate"])
+    jid, err = new_single_job(request, a, mode, options)
+    if err:
+        return err
+    card = render.render("partials/job_card.html", job=db.job(jid), live=None)
+    return HTMLResponse(card + CLEAR_ANALYSIS, headers={"HX-Retarget": "#queue", "HX-Reswap": "afterbegin"})
+
+
+@router.post("/images", response_class=HTMLResponse)
+def create_images(request: Request, token: str = Form(...), items: list[str] = Form(default=[]),
+                  delivery: str = Form("zip")):
+    htmx_only(request)
+    a = cache.get(token)
+    if not a or a["kind"] != "images":
+        return flash("This link expired. Fetch it again.", 410)
+    sel = {int(i) for i in items if i.isdigit()}
+    chosen = [e for e in a["entries"] if e["position"] in sel]
+    if not chosen:
+        return flash("Select at least one photo.")
+    opts = lambda e: {"media_url": e["media_url"], "ext": e["ext"], "is_video": e["is_video"]}  # noqa: E731
+    thumb = lambda e: a["thumbnail"] if e["is_video"] else e["media_url"]  # noqa: E731
+    if len(chosen) == 1:
+        e = chosen[0]
+        jid, err = new_single_job(request, dict(a, thumbnail=thumb(e)), "image", opts(e))
+        return err or html_page("partials/job_card.html", job=db.job(jid), live=None)
+    if not limiter.hit(f"j:{ip_of(request)}", cfg.rate_jobs_per_hour, 3600):
+        return flash("Hourly download limit reached. Try again later.", 429)
+    if (resp := admit(len(chosen))) is not None:
+        return resp
+    delivery = delivery if delivery in ("each", "zip") else "zip"
+    gid, now = uuid.uuid4().hex, now_iso()
+    db.insert("groups", id=gid, client_id=request.state.cid, url=a["url"], platform=a["platform"],
+              title=a["title"], item_count=len(chosen), mode="image", options={}, delivery=delivery,
+              status="running", created_at=now)
+    for e in chosen:
+        jid = uuid.uuid4().hex
+        db.insert("jobs", id=jid, group_id=gid, client_id=request.state.cid, position=e["position"],
+                  url=a["url"], platform=a["platform"], thumbnail=thumb(e),
+                  title=f"{'Video' if e['is_video'] else 'Photo'} {e['position']}",
+                  mode="image", options=opts(e), status="queued", created_at=now)
+        manager.enqueue(jid)
+    return html_page("partials/group_card.html", group=db.group(gid), counts=db.group_counts(gid),
+                     rows=[(j, None) for j in db.group_jobs(gid)])
 
 
 @router.post("/groups", response_class=HTMLResponse)
@@ -422,3 +511,78 @@ async def update_ytdlp(request: Request):
     else:
         msg = "Updated. Restart the server to load the new version."
     return HTMLResponse(f"<p class='ok'>{html.escape(msg)}</p>")
+
+
+# ---------- phone: install + share target ----------
+URL_IN_TEXT = re.compile(r"https?://[^\s<>\"']+")
+
+
+@router.get("/share")
+def share(url: str = "", text: str = "", title: str = ""):
+    """Android share menu → Downloader. Apps put the link in url, text or title."""
+    m = URL_IN_TEXT.search(" ".join((url, text, title)))
+    target = f"{cfg.base_path}/"
+    if m:
+        target += "?" + urlencode({"u": m.group(0).rstrip(".,;)")})
+    return RedirectResponse(target, status_code=303)
+
+
+@router.get("/manifest.webmanifest")
+def manifest():
+    b = cfg.base_path
+    data = {
+        "name": "Downloader",
+        "short_name": "Downloader",
+        "start_url": f"{b}/",
+        "scope": f"{b}/",
+        "display": "standalone",
+        "background_color": "#13171f",
+        "theme_color": "#13171f",
+        "icons": [
+            {"src": f"{b}/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": f"{b}/static/icon-512.png", "sizes": "512x512", "type": "image/png"},
+            {"src": f"{b}/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        ],
+        "share_target": {
+            "action": f"{b}/share",
+            "method": "GET",
+            "params": {"title": "title", "text": "text", "url": "url"},
+        },
+    }
+    return JSONResponse(data, media_type="application/manifest+json")
+
+
+SERVICE_WORKER = """// Needed so the browser offers "Install app" and the share menu entry.
+// It caches nothing: the app always talks to the server.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+"""
+
+
+@router.get("/sw.js")
+def service_worker():
+    return Response(SERVICE_WORKER, media_type="text/javascript",
+                    headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": f"{cfg.base_path}/"})
+
+
+# ---------- PIN ----------
+@router.get("/pin", response_class=HTMLResponse)
+def pin_page(next: str = ""):
+    if not pin.enabled():
+        return RedirectResponse(f"{cfg.base_path}/", status_code=303)
+    return html_page("pin.html", next=pin.safe_next(next), error=None)
+
+
+@router.post("/pin", response_class=HTMLResponse)
+def pin_submit(request: Request, code: str = Form(""), next: str = Form("")):
+    nxt = pin.safe_next(next)
+    if not pin.enabled():
+        return RedirectResponse(nxt, status_code=303)
+    if not limiter.hit(f"pin:{ip_of(request)}", cfg.rate_pin_per_10min, 600):
+        return html_page("pin.html", http_status=429, next=nxt, error="Too many tries. Wait 10 minutes.")
+    if not pin.matches(code):
+        return html_page("pin.html", http_status=401, next=nxt, error="Wrong PIN.")
+    resp = RedirectResponse(nxt, status_code=303)
+    resp.set_cookie(pin.COOKIE, pin.token(), max_age=pin.MAX_AGE, httponly=True, samesite="lax",
+                    secure=request.url.scheme == "https", path=cfg.base_path or "/")
+    return resp
