@@ -16,7 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from zipstream import ZipStream
 
 from . import ytdl
-from .core import broker, cache, cfg, db, disk_low, get_defaults, limiter, manager, max_items, render
+from .core import broker, cache, cfg, db, disk_low, free_gb, get_defaults, limiter, manager, max_items, render
 from .db import ACTIVE, ago_iso, now_iso
 from .guard import check_url
 
@@ -46,7 +46,8 @@ def html_page(name: str, http_status: int = 200, **ctx) -> HTMLResponse:
 
 def admit(n: int):
     if disk_low():
-        return flash("The server disk is almost full. Try again later.", 507)
+        return flash(f"The server disk is almost full ({free_gb():.2f} GB free, "
+                     f"MIN_FREE_GB is {cfg.min_free_gb}). Try again later.", 507)
     if manager.queue_size() + n > cfg.max_queue:
         return flash("The queue is full. Try again in a few minutes.", 503)
     return None

@@ -39,5 +39,10 @@ def max_items() -> int:
         return cfg.max_playlist_items
 
 
+def free_gb() -> float:
+    return shutil.disk_usage(cfg.tmp_dir).free / 1e9
+
+
 def disk_low() -> bool:
-    return shutil.disk_usage(cfg.tmp_dir).free / 1e9 < cfg.min_free_gb
+    # MIN_FREE_GB=0 turns the check off (some hosts report free space wrongly)
+    return cfg.min_free_gb > 0 and free_gb() < cfg.min_free_gb

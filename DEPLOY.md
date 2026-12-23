@@ -1,4 +1,4 @@
-# Deploying for free on blitz.cloud (no credit card)
+﻿# Deploying for free on blitz.cloud (no credit card)
 
 The pieces:
 - **GitHub Actions** builds the Docker image every night and publishes it to GitHub's free registry (`ghcr.io`), so yt-dlp stays current.
@@ -15,8 +15,8 @@ Use it as a **private tool for yourself**. blitz.cloud's terms forbid download s
 1. Push this folder to a GitHub repository. Private is fine.
 2. Open the repo's **Actions** tab and wait for the **Build image** run to turn green (about 2 minutes).
 3. Make the image public, so blitz.cloud can pull it without a password:
-   1. Go to GitHub → your profile → **Packages** → **downloader** → **Package settings**.
-   2. Under **Danger Zone → Change visibility**, choose **Public**.
+   1. Go to GitHub â†’ your profile â†’ **Packages** â†’ **downloader** â†’ **Package settings**.
+   2. Under **Danger Zone â†’ Change visibility**, choose **Public**.
 
    The image contains no secrets: all secrets live in blitz.cloud's Environment tab. The code repository stays private.
 
@@ -25,7 +25,7 @@ The image name is `ghcr.io/<your-github-username>/downloader:latest`.
 ## 2. Create the app on blitz.cloud
 
 1. Sign up at **https://blitz.cloud**.
-2. Click **Put an app online → I have a Docker image**.
+2. Click **Put an app online â†’ I have a Docker image**.
 3. Type `ghcr.io/<your-github-username>/downloader` and pick the tag **latest**.
 4. Give it a short name, for example `dl`. Your address becomes `https://dl.<account>.prod.page`.
 5. On the check screen, confirm:
@@ -40,7 +40,7 @@ The image name is `ghcr.io/<your-github-username>/downloader:latest`.
 BASE_PATH=/<random 12+ characters, e.g. k3x9p2m7q1ab>
 SETTINGS_PATH=<random 16+ characters>
 SELF_UPDATE=0
-MIN_FREE_GB=0.3
+MIN_FREE_GB=0
 MAX_CONCURRENT=1
 RATE_PLAYLISTS_PER_HOUR=5
 ```
@@ -58,7 +58,7 @@ blitz.cloud checks the `latest` tag every night at about 04:00 UTC and installs 
 
 ## Limits to keep in mind
 - Files are prepared in `/data/tmp` and deleted as soon as you've downloaded them. The kept folder starts at 1 GB, so very large 4K videos may not fit. **1080p** is a good balance.
-- For music, use **Audio → Original best**. It's the highest quality and also the smallest file.
+- For music, use **Audio â†’ Original best**. It's the highest quality and also the smallest file.
 - If the app stops with exit code **137**, it ran out of memory. Keep `MAX_CONCURRENT=1` and avoid 4K.
 
 ## If downloads get blocked ("confirm you're not a bot" or "login required")
@@ -69,5 +69,5 @@ Cloud servers run in datacenters, and platforms sometimes block datacenter IPs. 
 
 ---
 
-## Alternative: any Linux VPS (Oracle, Azure…)
+## Alternative: any Linux VPS (Oracle, Azureâ€¦)
 If you later get a VPS, run `deploy\deploy.ps1 -Server user@IP -Key <keyfile> -Domain <name>.duckdns.org -DuckToken <token>`. It installs Docker, sets up HTTPS with Caddy and a free DuckDNS domain, and starts everything. See `docker-compose.yml`.
