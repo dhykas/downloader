@@ -1,0 +1,12 @@
+<article class="group" id="group-{{ group.id }}">
+  <div sse-swap="group-{{ group.id }}">{% include "partials/group_head.html" %}</div>
+  <details {% if rows|length <= 10 %}open{% endif %}>
+    <summary>{{ rows|length }} items</summary>
+    <ol class="rows">
+      {% set group_zip = group.delivery == "zip" %}
+      {% for job, live in rows %}
+      <li id="job-{{ job.id }}" sse-swap="job-{{ job.id }}">{% include "partials/job_row.html" %}</li>
+      {% endfor %}
+    </ol>
+  </details>
+</article>

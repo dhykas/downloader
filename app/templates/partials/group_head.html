@@ -1,0 +1,26 @@
+{% set ok = counts.get("ready", 0) + counts.get("delivered", 0) %}
+{% set bad = counts.get("failed", 0) + counts.get("canceled", 0) %}
+{% set total = counts.values()|sum %}
+<div class="group-head">
+  <div>
+    <strong class="title">📃 {{ group.title }}</strong>
+    <small class="muted">{{ group.platform or "" }} · {{ group.mode|summary(group.options) }} · {{ "ZIP" if group.delivery == "zip" else "one by one" }}</small>
+  </div>
+  <div>
+    <span class="badge {{ group.status }}">{{ group.status|label }}</span>
+    <small>{{ ok }} / {{ total }} done{% if bad %} · {{ bad }} failed or canceled{% endif %}</small>
+    <progress value="{{ ok + bad }}" max="{{ total or 1 }}"></progress>
+  </div>
+  <div class="actions">
+    {% if group.status == "running" %}
+      <button class="secondary outline sm" hx-post="{{ base }}/groups/{{ group.id }}/cancel" hx-swap="none">Cancel all</button>
+    {% endif %}
+    {% if bad and group.status != "running" %}
+      <button class="outline sm" hx-post="{{ base }}/groups/{{ group.id }}/retry-failed" hx-swap="none">Retry failed</button>
+    {% endif %}
+    {% if group.delivery == "zip" and group.status == "ready" %}
+      <a role="button" class="sm" href="{{ base }}/groups/{{ group.id }}/zip">🗜 Save ZIP</a>
+      <span class="autodl" data-id="g{{ group.id }}" data-url="{{ base }}/groups/{{ group.id }}/zip"></span>
+    {% endif %}
+  </div>
+</div>

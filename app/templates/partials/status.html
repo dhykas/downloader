@@ -1,0 +1,32 @@
+<div class="status">
+  <span class="badge {{ job.status }}">{{ job.status|label }}</span>
+  {% if job.status == "downloading" %}
+    {% set pct = live.pct if live and live.pct is not none else none %}
+    <progress {% if pct is not none %}value="{{ '%.1f'|format(pct) }}"{% endif %} max="100"></progress>
+    <small class="muted">
+      {%- if pct is not none %}{{ '%.1f'|format(pct) }}%{% else %}starting…{% endif %}
+      {%- if live and live.part and live.part > 1 %} · part {{ live.part }}{% endif %}
+      {%- if live and live.speed %} · {{ live.speed|size }}/s{% endif %}
+      {%- if live and live.eta %} · ETA {{ live.eta|duration }}{% endif %}
+    </small>
+  {% elif job.status == "processing" %}
+    <progress></progress>
+    <small class="muted">Processing{% if live and live.pp %}: {{ live.pp }}{% endif %}…</small>
+  {% endif %}
+  {% if job.error %}<small class="error">{{ job.error }}</small>{% endif %}
+  <div class="actions">
+    {% if job.status in ("queued", "downloading", "processing") %}
+      <button class="secondary outline sm" hx-post="{{ base }}/jobs/{{ job.id }}/cancel" hx-swap="none">Cancel</button>
+    {% endif %}
+    {% if job.status == "ready" %}
+      <a role="button" class="sm" href="{{ base }}/files/{{ job.id }}">💾 Save file</a>
+      {% if not group_zip %}<span class="autodl" data-id="{{ job.id }}" data-url="{{ base }}/files/{{ job.id }}"></span>{% endif %}
+    {% endif %}
+    {% if job.status in ("failed", "canceled", "expired", "delivered") %}
+      <button class="outline sm" hx-post="{{ base }}/jobs/{{ job.id }}/retry" hx-swap="none">{{ "Retry" if job.status in ("failed", "canceled") else "Download again" }}</button>
+    {% endif %}
+    {% if job.status == "failed" and job.log %}
+      <details class="log"><summary>Log</summary><pre>{{ job.log }}</pre></details>
+    {% endif %}
+  </div>
+</div>

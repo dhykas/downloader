@@ -1,0 +1,15 @@
+<article class="analysis">
+  <div class="job-grid">
+    {% if a.thumbnail %}<img class="thumb lg" src="{{ a.thumbnail }}" alt="" referrerpolicy="no-referrer">{% endif %}
+    <div>
+      <h5 class="title">{{ a.title }}</h5>
+      <small class="muted">{{ a.platform or "" }}{% if a.uploader %} · {{ a.uploader }}{% endif %}{% if a.duration %} · {{ a.duration|duration }}{% endif %}</small>
+    </div>
+  </div>
+  <form hx-post="{{ base }}/jobs" hx-target="#queue" hx-swap="afterbegin" hx-disabled-elt="find button[type=submit]"
+        hx-on::after-request="if (event.detail.successful) { document.getElementById('analysis').innerHTML=''; document.querySelector('.empty')?.remove(); }">
+    <input type="hidden" name="token" value="{{ token }}">
+    {% include "partials/options.html" %}
+    <button type="submit">⬇ Download</button>
+  </form>
+</article>

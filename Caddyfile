@@ -1,0 +1,13 @@
+{$DOMAIN} {
+	reverse_proxy app:8000 {
+		# stream progress events (SSE) and big files without buffering
+		flush_interval -1
+	}
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

@@ -1,0 +1,9 @@
+.venv
+data
+deploy/*
+!deploy/entrypoint.sh
+.env
+.env.*
+**/__pycache__
+*.md
+.git

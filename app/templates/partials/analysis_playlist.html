@@ -1,0 +1,30 @@
+<article class="analysis">
+  <h5 class="title">📃 {{ a.title }}</h5>
+  <small class="muted">{{ a.platform or "" }}{% if a.uploader %} · {{ a.uploader }}{% endif %} · {{ a.entries|length }} items
+    {% if a.truncated %}(showing the first {{ a.entries|length }} of {{ a.total }}; limit {{ max_items }}){% endif %}</small>
+  <form hx-post="{{ base }}/groups" hx-target="#queue" hx-swap="afterbegin" hx-disabled-elt="find button[type=submit]"
+        hx-on::after-request="if (event.detail.successful) { document.getElementById('analysis').innerHTML=''; document.querySelector('.empty')?.remove(); }">
+    <input type="hidden" name="token" value="{{ token }}">
+    <div class="pl-tools">
+      <button type="button" class="outline sm" onclick="this.form.querySelectorAll('input[name=items]').forEach(c => c.checked = true)">Select all</button>
+      <button type="button" class="outline secondary sm" onclick="this.form.querySelectorAll('input[name=items]').forEach(c => c.checked = false)">Select none</button>
+    </div>
+    <div class="pl-list">
+      {% for it in a.entries %}
+      <label class="pl-item">
+        <input type="checkbox" name="items" value="{{ it.position }}" checked>
+        {% if it.thumbnail %}<img src="{{ it.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+        <span>{{ it.position }}. {{ it.title }}</span>
+        <small class="muted">{{ it.duration|duration }}</small>
+      </label>
+      {% endfor %}
+    </div>
+    {% include "partials/options.html" %}
+    <fieldset class="modes">
+      <legend>Deliver files</legend>
+      <label><input type="radio" name="delivery" value="zip" {% if defaults.delivery != "each" %}checked{% endif %}> 🗜 As one ZIP</label>
+      <label><input type="radio" name="delivery" value="each" {% if defaults.delivery == "each" %}checked{% endif %}> 📄 One by one</label>
+    </fieldset>
+    <button type="submit">⬇ Download selected</button>
+  </form>
+</article>

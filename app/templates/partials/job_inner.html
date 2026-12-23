@@ -1,0 +1,8 @@
+<div class="job-grid">
+  {% if job.thumbnail %}<img class="thumb" src="{{ job.thumbnail }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% endif %}
+  <div class="grow">
+    <strong class="title">{{ job.title or job.url }}</strong>
+    <small class="muted">{{ job.platform or "" }} · {{ job.mode|summary(job.options) }}{% if job.file_size %} · {{ job.file_size|size }}{% endif %}</small>
+    {% include "partials/status.html" %}
+  </div>
+</div>
