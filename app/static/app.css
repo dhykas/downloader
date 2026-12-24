@@ -1,5 +1,9 @@
 /* Downloader UI. Pico gives the form controls; everything here sits on these tokens.
    Surfaces step up from near-black; one accent (lime) marks actions and progress. */
+@font-face {  /* Geist (SIL OFL), latin subset, variable weight, served from /static/vendor */
+  font-family: "Geist"; font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url(vendor/geist-latin.woff2) format("woff2");
+}
 html[data-theme=dark] {
   --bg: #0b0c0e;
   --surface: #131418;

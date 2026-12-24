@@ -144,6 +144,8 @@ def new_single_job(request: Request, a: dict, mode: str, options: dict):
     db.insert("jobs", id=jid, client_id=request.state.cid, url=a["url"], platform=a["platform"],
               title=a["title"], thumbnail=a["thumbnail"], duration=a.get("duration"), mode=mode,
               options=options, status="queued", created_at=now_iso())
+    if a.get("_info"):
+        manager.prefetch(jid, a["_info"])
     manager.enqueue(jid)
     return jid, None
 

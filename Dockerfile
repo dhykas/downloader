@@ -8,8 +8,12 @@ RUN apt-get update \
 COPY --from=deno /deno /usr/local/bin/deno
 
 RUN useradd -m -u 1000 app && python -m venv /opt/venv
+# MALLOC_ARENA_MAX: glibc otherwise gives every worker thread its own memory arena.
+# XDG_CACHE_HOME on /data: yt-dlp's cache of solved YouTube challenges survives restarts,
+# so Deno (which briefly needs ~225 MB) runs less often.
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    IN_DOCKER=1 DATA_DIR=/data HOME=/home/app
+    IN_DOCKER=1 DATA_DIR=/data HOME=/home/app \
+    MALLOC_ARENA_MAX=2 XDG_CACHE_HOME=/data/.cache
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && chown -R app:app /opt/venv

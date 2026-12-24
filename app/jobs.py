@@ -64,6 +64,7 @@ class JobManager:
         self.q: queue.Queue[str] = queue.Queue()
         self.cancel_flags: set[str] = set()
         self.live: dict[str, dict] = {}
+        self.prefetched: dict[str, tuple[float, dict]] = {}
         self.cond = threading.Condition()
         self.glock = threading.Lock()
         self.active = 0
@@ -97,6 +98,22 @@ class JobManager:
 
     def enqueue(self, jid):
         self.q.put(jid)
+
+    # Media links inside extracted info expire after a few hours (YouTube: ~6 h).
+    PREFETCH_TTL = 2 * 3600
+
+    def prefetch(self, jid, info: dict):
+        """Keep the analysis result so the worker can skip re-extracting the link."""
+        now = time.monotonic()
+        with self.glock:
+            for k in [k for k, (t, _) in self.prefetched.items() if now - t > self.PREFETCH_TTL]:
+                del self.prefetched[k]
+            self.prefetched[jid] = (now, info)
+
+    def take_prefetched(self, jid):
+        with self.glock:
+            t, info = self.prefetched.pop(jid, (0, None))
+        return info if info is not None and time.monotonic() - t < self.PREFETCH_TTL else None
 
     # ---------- publishing ----------
     def publish_job(self, jid, with_group=True):
@@ -191,19 +208,31 @@ class JobManager:
                 result = self._fetch_media(jid, job, opts, tmp, logger, group)
             except Exception as e:  # noqa: BLE001
                 err = e
-        for thumbs in ((True, False) if job["mode"] != "image" else ()):
+        # Attempts: the info saved at analysis (no second extraction), then a fresh
+        # extraction, then a fresh one without the embedded thumbnail.
+        pre = self.take_prefetched(jid)
+        attempts = ([(pre, True)] if pre else []) + [(None, True), (None, False)]
+        for i, (info, thumbs) in enumerate(attempts if job["mode"] != "image" else ()):
             try:
                 result = ytdl.download(
                     job["url"], job["mode"], opts, tmp, self.cfg.cookies_dir, logger, ph, pph,
                     extra=extra, thumbs=thumbs, sleep=bool(group), item_index=opts.get("item_index"),
+                    info=info,
                 )
                 err = None
                 break
             except Exception as e:  # noqa: BLE001 - yt-dlp raises many types
                 err = e
-                if jid in self.cancel_flags or "thumbnail" not in str(e).lower():
+                if jid in self.cancel_flags:
                     break
-                logger.warning("Retrying without embedded thumbnail")
+                if info is not None:
+                    logger.warning(f"Saved link info failed ({str(e)[:120]}); reading the link again")
+                elif "thumbnail" in str(e).lower() and thumbs:
+                    logger.warning("Retrying without embedded thumbnail")
+                    if i + 1 < len(attempts) and attempts[i + 1][1]:
+                        attempts[i + 1] = (None, False)
+                else:
+                    break
                 shutil.rmtree(tmp, ignore_errors=True)
                 tmp.mkdir(parents=True)
 

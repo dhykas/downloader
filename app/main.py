@@ -10,6 +10,7 @@ from urllib.parse import quote
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 from . import pin, sweeper
 from .core import broker, cfg, manager
@@ -94,5 +95,25 @@ def robots():
     return PlainTextResponse("User-agent: *\nDisallow: /\n")
 
 
+class LongCache:
+    """Static links carry ?v=<start time>, so browsers may keep them until the next deploy."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        versioned = scope["type"] == "http" and b"v=" in scope.get("query_string", b"")
+
+        async def send_wrapper(msg):
+            if versioned and msg["type"] == "http.response.start":
+                msg.setdefault("headers", []).append((b"cache-control", b"public, max-age=31536000, immutable"))
+            await send(msg)
+
+        await self.app(scope, receive, send_wrapper)
+
+
 app.include_router(router, prefix=cfg.base_path)
-app.mount(f"{cfg.base_path}/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+# Compress only CSS/JS here: media downloads and the event stream must pass through untouched.
+app.mount(f"{cfg.base_path}/static",
+          LongCache(GZipMiddleware(StaticFiles(directory=Path(__file__).parent / "static"), minimum_size=1000)),
+          name="static")

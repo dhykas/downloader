@@ -1,6 +1,7 @@
 """Thin wrapper around the yt-dlp Python API: analyze links and download in best quality."""
 from __future__ import annotations
 
+import copy
 import re
 import shutil
 from collections import deque
@@ -156,6 +157,9 @@ def analyze(url: str, cookies_dir: Path, max_items: int) -> dict:
         "heights": heights,
         "audio_size": best_audio or None,
         "has_video": bool(video) or not audio,
+        # Kept so the download can skip a second extraction (and, on YouTube, a second
+        # JavaScript challenge run). Same path as yt-dlp's --load-info-json.
+        "_info": YoutubeDL.sanitize_info(info),
     }
 
 
@@ -169,7 +173,8 @@ def _find_output(tmpdir: Path, info: dict) -> Path | None:
 
 
 def download(url, mode, o, tmpdir: Path, cookies_dir: Path, logger: Collector,
-             progress_hook, pp_hook, extra=None, thumbs=True, sleep=False, item_index=None):
+             progress_hook, pp_hook, extra=None, thumbs=True, sleep=False, item_index=None, info=None):
+    """Download one item. With `info` (from analyze), the link is not extracted again."""
     opts = _base(url, cookies_dir, logger)
     opts.update({
         "outtmpl": "%(title).150B.%(ext)s",
@@ -215,7 +220,10 @@ def download(url, mode, o, tmpdir: Path, cookies_dir: Path, logger: Collector,
     with YoutubeDL(opts) as ydl:
         if extra:
             ydl.add_post_processor(InjectMetaPP(extra), when="pre_process")
-        info = ydl.extract_info(url, download=True)
+        if info is not None:
+            info = ydl.process_ie_result(copy.deepcopy(info), download=True)
+        else:
+            info = ydl.extract_info(url, download=True)
     if info.get("entries"):
         info = next((e for e in info["entries"] if e), info)
 
@@ -235,7 +243,7 @@ _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 def friendly(msg: str) -> str:
     m = msg.lower()
     if "http error 403" in m or "http error 410" in m:
-        return "The file link expired or was refused. Fetch the post again."
+        return "The platform refused the download (HTTP 403). Try again in a minute, or upload cookies in Settings."
     if "no space left" in m or "errno 28" in m or "disk quota" in m:
         return "The server ran out of disk space. Try a lower quality or a shorter video."
     if "confirm you" in m and "bot" in m:

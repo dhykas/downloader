@@ -11,12 +11,11 @@
   <link rel="icon" href="{{ base }}/static/icon-192.png">
   <link rel="apple-touch-icon" href="{{ base }}/static/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <link rel="preload" href="{{ base }}/static/vendor/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ base }}/static/vendor/pico.min.css?v={{ v }}">
   <link rel="stylesheet" href="{{ base }}/static/app.css?v={{ v }}">
-  <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/htmx-ext-sse@2.2.2/sse.js"></script>
+  <script src="{{ base }}/static/vendor/htmx.min.js?v={{ v }}" defer></script>
+  <script src="{{ base }}/static/vendor/sse.js?v={{ v }}" defer></script>
   <script src="{{ base }}/static/app.js?v={{ v }}" defer></script>
 </head>
 <body hx-ext="sse" sse-connect="{{ base }}/events">
