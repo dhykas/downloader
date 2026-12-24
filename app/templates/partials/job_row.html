@@ -1,4 +1,7 @@
 <div class="row">
-  <span class="row-title">{{ job.title or job.url }}{% if job.file_size %} <small class="muted">· {{ job.file_size|size }}</small>{% endif %}</span>
-  {% include "partials/status.html" %}
+  <span class="row-pos">{{ job.position or "" }}</span>
+  <div>
+    <span class="row-title">{{ job.title or job.url }}{% if job.file_size %} <small class="muted tnum">· {{ job.file_size|size }}</small>{% endif %}</span>
+    {% include "partials/status.html" %}
+  </div>
 </div>

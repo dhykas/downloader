@@ -1,35 +1,42 @@
 <article class="analysis">
-  <h5 class="title">🖼 {{ a.title }}</h5>
-  <small class="muted">{{ a.platform or "" }}{% if a.uploader %} · {{ a.uploader }}{% endif %} · {{ a.entries|length }} item{{ "s" if a.entries|length != 1 }}</small>
-  <form hx-post="{{ base }}/images" hx-target="#queue" hx-swap="afterbegin" hx-disabled-elt="find button[type=submit]"
+  <div class="an-head">
+    <div class="thumb lg">{{ icon("image") }}{% if a.thumbnail %}<img src="{{ a.thumbnail }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}</div>
+    <div class="job-body">
+      <h2 class="title">{{ a.title }}</h2>
+      <small class="meta">{{ a.platform or "" }}{% if a.uploader %} · {{ a.uploader }}{% endif %} · {{ a.entries|length }} item{{ "s" if a.entries|length != 1 }}</small>
+    </div>
+    <button type="button" class="ghost icon-btn an-close" aria-label="Close" onclick="document.getElementById('analysis').innerHTML=''">{{ icon("x") }}</button>
+  </div>
+  <form class="picker" hx-post="{{ base }}/images" hx-target="#queue" hx-swap="afterbegin" hx-disabled-elt="find button[type=submit]"
         hx-on::after-request="if (event.detail.successful) { document.getElementById('analysis').innerHTML=''; document.getElementById('empty-msg')?.remove(); }">
     <input type="hidden" name="token" value="{{ token }}">
-    {% if a.entries|length > 1 %}
-    <div class="pl-tools">
-      <button type="button" class="outline sm" onclick="this.form.querySelectorAll('input[name=items]').forEach(c => c.checked = true)">Select all</button>
-      <button type="button" class="outline secondary sm" onclick="this.form.querySelectorAll('input[name=items]').forEach(c => c.checked = false)">Select none</button>
+    <div class="an-body">
+      {% if a.entries|length > 1 %}
+      <div class="pick-tools">
+        <button type="button" class="secondary sm" onclick="this.form.querySelectorAll('input[name=items]').forEach(c => c.checked = true)">Select all</button>
+        <button type="button" class="ghost sm" onclick="this.form.querySelectorAll('input[name=items]').forEach(c => c.checked = false)">Select none</button>
+      </div>
+      {% endif %}
+      <div class="img-grid">
+        {% for e in a.entries %}
+        <label class="img-item">
+          <input type="checkbox" name="items" value="{{ e.position }}" checked aria-label="{{ 'Video' if e.is_video else 'Photo' }} {{ e.position }}">
+          <span class="ph">{{ icon("video" if e.is_video else "image") }}{% if not e.is_video %}<img src="{{ e.media_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}</span>
+          <span class="cap">{{ e.position }}{% if e.is_video %} · video{% endif %}</span>
+        </label>
+        {% endfor %}
+      </div>
+      {% if a.entries|length > 1 %}
+      <div class="delivery">
+        <span class="delivery-label">Deliver as</span>
+        <fieldset class="segmented">
+          <legend>Deliver files</legend>
+          <label><input type="radio" name="delivery" value="zip" {% if defaults.delivery != "each" %}checked{% endif %}>{{ icon("zip") }}One ZIP</label>
+          <label><input type="radio" name="delivery" value="each" {% if defaults.delivery == "each" %}checked{% endif %}>{{ icon("files") }}One by one</label>
+        </fieldset>
+      </div>
+      {% endif %}
     </div>
-    {% endif %}
-    <div class="img-grid">
-      {% for e in a.entries %}
-      <label class="img-item">
-        <input type="checkbox" name="items" value="{{ e.position }}" checked>
-        {% if e.is_video %}
-          <span class="img-video">🎬<br>Video {{ e.position }}</span>
-        {% else %}
-          <img src="{{ e.media_url }}" alt="Photo {{ e.position }}" loading="lazy" referrerpolicy="no-referrer">
-        {% endif %}
-        <small>{{ e.position }}{% if e.width and e.height %} · {{ e.width }}×{{ e.height }}{% endif %}</small>
-      </label>
-      {% endfor %}
-    </div>
-    {% if a.entries|length > 1 %}
-    <fieldset class="modes">
-      <legend>Deliver files</legend>
-      <label><input type="radio" name="delivery" value="zip" {% if defaults.delivery != "each" %}checked{% endif %}> 🗜 As one ZIP</label>
-      <label><input type="radio" name="delivery" value="each" {% if defaults.delivery == "each" %}checked{% endif %}> 📄 One by one</label>
-    </fieldset>
-    {% endif %}
-    <button type="submit">⬇ Download selected</button>
+    <div class="an-foot"><button type="submit">{{ icon("download") }}Download selected</button></div>
   </form>
 </article>

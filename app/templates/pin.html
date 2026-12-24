@@ -5,20 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b0c0e">
   <title>PIN · Downloader</title>
   <link rel="manifest" href="{{ base }}/manifest.webmanifest">
+  <link rel="icon" href="{{ base }}/static/icon-192.png">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
-  <style>
-    main { max-width: 22rem; margin: 18vh auto 0; }
-    input[name=code] { text-align: center; font-size: 1.6rem; letter-spacing: .5em; }
-  </style>
+  <link rel="stylesheet" href="{{ base }}/static/app.css?v={{ v }}">
 </head>
 <body>
-<main class="container">
+<main class="container pin-wrap">
   <article>
-    <h4>🔒 Enter PIN</h4>
-    {% if error %}<p style="color: var(--pico-del-color)">{{ error }}</p>{% endif %}
-    <form method="post" action="{{ base }}/pin">
+    <h1>{{ icon("lock") }}Enter PIN</h1>
+    {% if error %}<p class="error" role="alert">{{ icon("alert") }}<span>{{ error }}</span></p>{% endif %}
+    <form method="post" action="{{ base }}/pin" style="margin-top:12px">
       <input type="hidden" name="next" value="{{ next }}">
       <input name="code" type="password" inputmode="numeric" autocomplete="current-password"
              maxlength="32" required autofocus aria-label="PIN">

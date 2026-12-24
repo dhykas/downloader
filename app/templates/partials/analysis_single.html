@@ -1,15 +1,16 @@
 <article class="analysis">
-  <div class="job-grid">
-    {% if a.thumbnail %}<img class="thumb lg" src="{{ a.thumbnail }}" alt="" referrerpolicy="no-referrer">{% endif %}
-    <div>
-      <h5 class="title">{{ a.title }}</h5>
-      <small class="muted">{{ a.platform or "" }}{% if a.uploader %} · {{ a.uploader }}{% endif %}{% if a.duration %} · {{ a.duration|duration }}{% endif %}</small>
+  <div class="an-head">
+    <div class="thumb lg">{{ icon("video" if a.has_video else "music") }}{% if a.thumbnail %}<img src="{{ a.thumbnail }}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}</div>
+    <div class="job-body">
+      <h2 class="title">{{ a.title }}</h2>
+      <small class="meta">{{ a.platform or "" }}{% if a.uploader %} · {{ a.uploader }}{% endif %}{% if a.duration %} · {{ a.duration|duration }}{% endif %}</small>
     </div>
+    <button type="button" class="ghost icon-btn an-close" aria-label="Close" onclick="document.getElementById('analysis').innerHTML=''">{{ icon("x") }}</button>
   </div>
   <form hx-post="{{ base }}/jobs" hx-target="#queue" hx-swap="afterbegin" hx-disabled-elt="find button[type=submit]"
-        hx-on::after-request="if (event.detail.successful) { document.getElementById('analysis').innerHTML=''; document.querySelector('.empty')?.remove(); }">
+        hx-on::after-request="if (event.detail.successful) { document.getElementById('analysis').innerHTML=''; document.getElementById('empty-msg')?.remove(); }">
     <input type="hidden" name="token" value="{{ token }}">
-    {% include "partials/options.html" %}
-    <button type="submit">⬇ Download</button>
+    <div class="an-body">{% include "partials/options.html" %}</div>
+    <div class="an-foot"><button type="submit">{{ icon("download") }}Download</button></div>
   </form>
 </article>

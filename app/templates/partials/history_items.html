@@ -1,5 +1,5 @@
 <ol class="hist-items">
 {% for j in jobs %}
-  <li>{{ j.title or j.url }} <span class="badge {{ j.status }}">{{ j.status|label }}</span>{% if j.file_size %} <small class="muted">{{ j.file_size|size }}</small>{% endif %}{% if j.error %} <small class="error">{{ j.error }}</small>{% endif %}</li>
+  <li><span>{{ j.title or j.url }}</span> <span class="badge {{ j.status }}">{{ j.status|label }}</span>{% if j.file_size %} <small class="muted tnum">{{ j.file_size|size }}</small>{% endif %}{% if j.error %} <small class="error">{{ j.error }}</small>{% endif %}</li>
 {% endfor %}
 </ol>

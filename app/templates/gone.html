@@ -2,9 +2,11 @@
 {% block title %}File gone · Downloader{% endblock %}
 {% block content %}
 <article>
-  <h4>This file is no longer on the server</h4>
-  <p>Files are deleted as soon as they have been delivered, or after a short while if nobody fetched them. Only the link is kept.</p>
-  <button hx-post="{{ base }}/history/{{ kind }}/{{ id }}/again">⬇ Download again</button>
-  <a href="{{ base }}/history" role="button" class="secondary outline">History</a>
+  <h1 style="font-size: 20px; margin: 0 0 8px">This file is no longer on the server</h1>
+  <p class="muted">Files are deleted as soon as they have been delivered, or after a short while if nobody fetched them. Only the link is kept.</p>
+  <div class="actions">
+    <button class="btn" hx-post="{{ base }}/history/{{ kind }}/{{ id }}/again">{{ icon("download") }}Download again</button>
+    <a href="{{ base }}/history" role="button" class="btn secondary">Open history</a>
+  </div>
 </article>
 {% endblock %}

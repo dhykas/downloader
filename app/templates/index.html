@@ -1,22 +1,30 @@
 {% extends "base.html" %}
 {% block content %}
-<form hx-post="{{ base }}/analyze" hx-target="#analysis" hx-indicator="#analyze-busy" hx-disabled-elt="#url-row, .presets button">
-  <fieldset role="group" id="url-row">
-    <input type="url" name="url" required autofocus autocomplete="off"
-           placeholder="Paste a YouTube, TikTok, Instagram, Facebook, X… link or playlist">
-    <button type="button" class="secondary" id="paste-btn" title="Paste from clipboard and fetch">Paste</button>
-    <button type="submit">Fetch</button>
-  </fieldset>
-  <div class="presets" hx-target="#analysis" hx-indicator="#analyze-busy" hx-disabled-elt="#url-row, .presets button">
-    <small class="muted">One tap, with your defaults from Settings:</small>
-    <button type="button" class="outline sm" name="preset" value="video" hx-post="{{ base }}/quick">🎬 Video</button>
-    <button type="button" class="outline sm" name="preset" value="audio" hx-post="{{ base }}/quick">🎵 Audio</button>
-  </div>
-</form>
-<p id="analyze-busy" class="htmx-indicator" aria-busy="true">Reading the link…</p>
+<section class="hero">
+  <form id="link-form" hx-post="{{ base }}/analyze" hx-target="#analysis" hx-indicator="#analyze-busy"
+        hx-disabled-elt="#link-form button, #url">
+    <h1><label for="url">Paste a link to save it</label></h1>
+    <div class="linkbox">
+      {{ icon("link") }}
+      <input id="url" type="url" name="url" required autofocus autocomplete="off" enterkeyhint="go"
+             placeholder="YouTube, TikTok, Instagram, X…">
+      <button type="button" class="ghost" id="paste-btn" title="Paste from clipboard and fetch">{{ icon("paste") }}<span>Paste</span></button>
+    </div>
+    <div class="hero-actions" hx-target="#analysis" hx-indicator="#analyze-busy" hx-disabled-elt="#link-form button, #url">
+      <button type="submit" class="btn">Choose quality</button>
+      <button type="button" class="btn secondary" name="preset" value="video" hx-post="{{ base }}/quick">{{ icon("video") }}Video</button>
+      <button type="button" class="btn secondary" name="preset" value="audio" hx-post="{{ base }}/quick">{{ icon("music") }}Audio</button>
+    </div>
+    <small class="hint">Video and Audio start right away with your saved defaults. Photo posts and playlists always let you pick.</small>
+  </form>
+</section>
+<p id="analyze-busy" class="htmx-indicator" aria-live="polite"><span class="spinner"></span>Reading the link…</p>
 <div id="analysis"></div>
 
-<h4 class="section">Downloads</h4>
+<div class="section-head">
+  <h2>Downloads</h2>
+  <small>Files leave the server as soon as your browser has them</small>
+</div>
 <div id="queue">
 {% for item in items %}
   {% if item.kind == "group" %}
@@ -26,5 +34,5 @@
   {% endif %}
 {% endfor %}
 </div>
-{% if not items %}<p class="muted empty" id="empty-msg">Nothing yet. Paste a link above. Files are deleted from the server as soon as your browser has them.</p>{% endif %}
+{% if not items %}<p class="empty" id="empty-msg">{{ icon("download") }}Nothing here yet. Paste a link above, and the file appears here while it downloads.</p>{% endif %}
 {% endblock %}

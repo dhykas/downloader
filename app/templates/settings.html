@@ -1,90 +1,94 @@
 {% extends "base.html" %}
 {% block title %}Settings · Downloader{% endblock %}
 {% block content %}
-<h4 class="section">Settings</h4>
-<p class="muted small">This page lives at a secret path. Don't share its address.</p>
+<div class="settings">
+<div class="page-head"><h1>Settings</h1></div>
+<p class="muted small" style="margin-top:-8px">This page lives at a secret address. Don't share it.</p>
 
 <article>
+  <h2>Defaults</h2>
+  <p class="muted">Used by the Video and Audio buttons, and preselected when you choose quality.</p>
   <form hx-post="{{ settings_url }}" hx-target="#settings-msg">
-    <div class="grid">
-      <label>Downloads at the same time
-        <input type="number" name="max_concurrent" min="1" max="8" value="{{ conc }}">
-      </label>
-      <label>Max playlist items
-        <input type="number" name="max_playlist_items" min="1" max="500" value="{{ maxi }}">
-      </label>
-    </div>
-    <div class="grid">
-      <label>Default mode
+    <div class="fields">
+      <label>Mode
         <select name="default_mode">
           <option value="video" {% if d.mode == "video" %}selected{% endif %}>Video</option>
           <option value="audio" {% if d.mode == "audio" %}selected{% endif %}>Audio only</option>
         </select>
       </label>
-      <label>Default quality
+      <label>Video quality
         <select name="default_quality">
           {% for q in ["best", "2160", "1440", "1080", "720", "480"] %}
-          <option value="{{ q }}" {% if d.quality == q %}selected{% endif %}>{{ "Best" if q == "best" else q + "p" }}</option>
+          <option value="{{ q }}" {% if d.quality == q %}selected{% endif %}>{{ "Best available" if q == "best" else "Up to " + q + "p" }}</option>
           {% endfor %}
         </select>
       </label>
-      <label>Default container
+      <label>Video file type
         <select name="default_container">
           <option value="mp4" {% if d.container == "mp4" %}selected{% endif %}>MP4</option>
           <option value="mkv" {% if d.container == "mkv" %}selected{% endif %}>MKV</option>
         </select>
       </label>
-    </div>
-    <div class="grid">
-      <label>Default audio format
+      <label>Audio format
         <select name="default_audio_format">
           {% for f in audio_formats %}<option value="{{ f }}" {% if d.audio_format == f %}selected{% endif %}>{{ "Original best" if f == "best" else f|upper }}</option>{% endfor %}
         </select>
       </label>
-      <label>Default bitrate
+      <label>Audio bitrate
         <select name="default_bitrate">
           {% for b in bitrates %}<option value="{{ b }}" {% if d.bitrate == b %}selected{% endif %}>{{ b }} kbps</option>{% endfor %}
         </select>
       </label>
-      <label>Default playlist delivery
+      <label>Several files
         <select name="default_delivery">
           <option value="zip" {% if d.delivery == "zip" %}selected{% endif %}>As one ZIP</option>
           <option value="each" {% if d.delivery == "each" %}selected{% endif %}>One by one</option>
         </select>
       </label>
+      <label>Downloads at the same time
+        <input type="number" name="max_concurrent" min="1" max="8" value="{{ conc }}" inputmode="numeric">
+      </label>
+      <label>Max playlist items
+        <input type="number" name="max_playlist_items" min="1" max="500" value="{{ maxi }}" inputmode="numeric">
+      </label>
     </div>
-    <button type="submit">Save</button> <span id="settings-msg"></span>
+    <div class="save-row"><button type="submit" class="btn">Save settings</button><span id="settings-msg"></span></div>
   </form>
 </article>
 
 <article>
-  <h5>Cookies (for private, age-restricted or bot-blocked content)</h5>
-  <p class="muted small">Export a Netscape-format <code>cookies.txt</code> from a browser where you are logged in (for example with the “Get cookies.txt LOCALLY” extension). Use a secondary account, not your main one.</p>
-  <ul>
+  <h2>Cookies</h2>
+  <p class="muted">Needed for private, age-restricted or bot-blocked content, and for Instagram photo posts. Export a <code>cookies.txt</code> from a browser where you're logged in (for example with the “Get cookies.txt LOCALLY” extension). Use a secondary account, not your main one.</p>
+  <ul class="cookie-list">
     {% for p, present in cookies.items() %}
-    <li>{{ p }}: {% if present %}<span class="badge ready">uploaded</span>
-      <button class="secondary outline sm" hx-post="{{ settings_url }}/cookies/{{ p }}/delete" hx-confirm="Remove {{ p }} cookies?">Remove</button>
-      {% else %}<span class="muted">none</span>{% endif %}</li>
+    <li>
+      <span class="name">{{ p }}</span>
+      {% if present %}
+      <span class="hist-side"><span class="badge done">Uploaded</span>
+        <button class="ghost sm" hx-post="{{ settings_url }}/cookies/{{ p }}/delete" hx-confirm="Remove {{ p }} cookies?">{{ icon("trash") }}Remove</button></span>
+      {% else %}<span class="muted small">None</span>{% endif %}
+    </li>
     {% endfor %}
   </ul>
-  <form hx-post="{{ settings_url }}/cookies" hx-encoding="multipart/form-data">
-    <fieldset role="group">
-      <select name="platform">{% for p in cookies %}<option value="{{ p }}">{{ p }}</option>{% endfor %}</select>
-      <input type="file" name="file" accept=".txt,text/plain" required>
-      <button type="submit">Upload</button>
-    </fieldset>
+  <form class="upload" hx-post="{{ settings_url }}/cookies" hx-encoding="multipart/form-data">
+    <select name="platform" aria-label="Platform">{% for p in cookies %}<option value="{{ p }}">{{ p|capitalize }}</option>{% endfor %}</select>
+    <input type="file" name="file" accept=".txt,text/plain" required aria-label="cookies.txt file">
+    <button type="submit" class="btn secondary">Upload</button>
   </form>
 </article>
 
 <article>
-  <h5>yt-dlp</h5>
+  <h2>yt-dlp</h2>
   {% if not self_update %}
-  <p>Installed version: <strong>{{ ver }}</strong>. A new image with the latest yt-dlp is built every night, and the host installs it automatically.</p>
+  <p class="muted" style="margin:0">Version <strong class="tnum" style="color:var(--text)">{{ ver }}</strong>. A new image with the latest yt-dlp is built every night, and the host installs it automatically.</p>
   {% else %}
-  <p>Installed version: <strong>{{ ver }}</strong>. Platforms change often; update when downloads start failing.</p>
-  <button hx-post="{{ settings_url }}/update-ytdlp" hx-target="#update-msg" hx-disabled-elt="this"
-          hx-confirm="Update yt-dlp now?{% if in_docker %} The app restarts afterwards.{% endif %}">Update yt-dlp</button>
-  <span id="update-msg"></span>
+  <p class="muted">Version <strong class="tnum" style="color:var(--text)">{{ ver }}</strong>. Platforms change often; update when downloads start failing.</p>
+  <div class="save-row">
+    <button class="btn secondary" hx-post="{{ settings_url }}/update-ytdlp" hx-target="#update-msg" hx-disabled-elt="this"
+            hx-confirm="Update yt-dlp now?{% if in_docker %} The app restarts afterwards.{% endif %}">{{ icon("retry") }}Update yt-dlp</button>
+    <span id="update-msg"></span>
+  </div>
   {% endif %}
 </article>
+</div>
 {% endblock %}

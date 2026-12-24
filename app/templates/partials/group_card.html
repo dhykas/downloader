@@ -1,7 +1,7 @@
 <article class="group" id="group-{{ group.id }}">
   <div sse-swap="group-{{ group.id }}">{% include "partials/group_head.html" %}</div>
-  <details {% if rows|length <= 10 %}open{% endif %}>
-    <summary>{{ rows|length }} items</summary>
+  <details class="group-rows" {% if rows|length <= 10 %}open{% endif %}>
+    <summary>{{ rows|length }} item{{ "s" if rows|length != 1 }}</summary>
     <ol class="rows">
       {% set group_zip = group.delivery == "zip" %}
       {% for job, live in rows %}

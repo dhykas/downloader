@@ -1,39 +1,39 @@
 {% set d = defaults %}
 {% set video_ok = a.has_video is not defined or a.has_video %}
-<fieldset class="modes">
+<fieldset class="segmented">
   <legend>Download as</legend>
   {% if video_ok %}
-  <label><input type="radio" name="mode" value="video" {% if d.mode == "video" %}checked{% endif %}> 🎬 Video</label>
+  <label><input type="radio" name="mode" value="video" {% if d.mode == "video" %}checked{% endif %}>{{ icon("video") }}Video</label>
   {% endif %}
-  <label><input type="radio" name="mode" value="audio" {% if d.mode == "audio" or not video_ok %}checked{% endif %}> 🎵 Audio only</label>
+  <label><input type="radio" name="mode" value="audio" {% if d.mode == "audio" or not video_ok %}checked{% endif %}>{{ icon("music") }}Audio only</label>
 </fieldset>
 
-<div class="grid video-opts">
+<div class="fields video-opts">
   <label>Quality
     <select name="quality">
       <option value="best">Best available{% if heights and heights[0].h %} ({{ heights[0].h }}p){% endif %}</option>
       {% for h in heights %}
-      <option value="{{ h.h }}" {% if d.quality == h.h|string %}selected{% endif %}>Up to {{ h.h }}p{% if h.size %} · ~{{ h.size|size }}{% endif %}</option>
+      <option value="{{ h.h }}" {% if d.quality == h.h|string %}selected{% endif %}>Up to {{ h.h }}p{% if h.size %} · about {{ h.size|size }}{% endif %}</option>
       {% endfor %}
     </select>
   </label>
-  <label>Container
+  <label>File type
     <select name="container">
-      <option value="mp4" {% if d.container == "mp4" %}selected{% endif %}>MP4 (plays everywhere)</option>
-      <option value="mkv" {% if d.container == "mkv" %}selected{% endif %}>MKV (original codecs)</option>
+      <option value="mp4" {% if d.container == "mp4" %}selected{% endif %}>MP4 · plays everywhere</option>
+      <option value="mkv" {% if d.container == "mkv" %}selected{% endif %}>MKV · original codecs</option>
     </select>
   </label>
 </div>
 
-<div class="grid audio-opts">
+<div class="fields audio-opts">
   <label>Format
     <select name="audio_format">
-      {% for v, l in [("best", "Original best (no re-encode) ★"), ("m4a", "M4A (AAC)"), ("mp3", "MP3"), ("opus", "Opus"), ("flac", "FLAC"), ("wav", "WAV")] %}
+      {% for v, l in [("best", "Original best · no re-encode (recommended)"), ("m4a", "M4A (AAC)"), ("mp3", "MP3"), ("opus", "Opus"), ("flac", "FLAC"), ("wav", "WAV")] %}
       <option value="{{ v }}" {% if d.audio_format == v %}selected{% endif %}>{{ l }}</option>
       {% endfor %}
     </select>
   </label>
-  <label>Bitrate (MP3 / M4A / Opus)
+  <label>Bitrate · MP3, M4A, Opus
     <select name="bitrate">
       {% for b in ["320", "256", "192", "128"] %}
       <option value="{{ b }}" {% if d.bitrate == b %}selected{% endif %}>{{ b }} kbps</option>
@@ -41,4 +41,4 @@
     </select>
   </label>
 </div>
-<small class="muted audio-opts hint">MP3, M4A and Opus re-encode and lose a little quality. “Original best” keeps the source audio untouched{% if a.audio_size %} (~{{ a.audio_size|size }}){% endif %}. FLAC/WAV cannot be better than the source.</small>
+<small class="opt-hint audio-opts">“Original best” keeps the source audio untouched{% if a.audio_size %} (about {{ a.audio_size|size }}){% endif %}. MP3, M4A and Opus re-encode and lose a little quality; FLAC and WAV can't be better than the source.</small>

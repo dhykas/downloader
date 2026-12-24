@@ -26,7 +26,7 @@ htmx.config.responseHandling = [
     document.querySelectorAll("time[datetime]:not([data-local])").forEach((t) => {
       const d = new Date(t.getAttribute("datetime"));
       if (!isNaN(d)) {
-        t.textContent = d.toLocaleString();
+        t.textContent = d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
         t.dataset.local = "1";
       }
     });
@@ -70,6 +70,12 @@ htmx.config.responseHandling = [
       fetchUrl(text);
     });
   }
+
+  // Mark the current page in the top bar.
+  document.querySelectorAll(".nav-link").forEach((a) => {
+    const p = new URL(a.href).pathname.replace(/\/$/, "");
+    if (location.pathname.replace(/\/$/, "") === p) a.setAttribute("aria-current", "page");
+  });
 
   // Shared from another app (Android share menu → /share → ?u=<link>): fetch it right away.
   const shared = new URLSearchParams(location.search).get("u");
